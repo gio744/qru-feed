@@ -20,3 +20,7 @@ Requisito funcional solicitado em 2026-11-30. Implementação pendente.
 6. Revisar fichas anteriores antes da publicação.
 
 Escopo: branch isolada de homologação. Sem alteração de main, publicação ou substituição de APK.
+
+## Regra editorial definitiva
+
+Cada hipótese deve ser avaliada individualmente. Quando outro enquadramento for aplicável, indicar código e dispositivo legal, com link interno integrado à frase. Quando os fatos não configurarem infração, explicar sem link. Quando faltarem elementos, explicitar os requisitos de constatação, sem sugerir autuação automática. Não confundir ausência de enquadramento neste artigo com ausência de qualquer infração. Validar os destinos e a vigência antes da aprovação editorial.
