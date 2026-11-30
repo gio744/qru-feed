@@ -417,7 +417,6 @@ private fun openOfficialSource(context: android.content.Context, url: String) {
 
 @Composable private fun ReferenceDialog(result:SearchResult,onDismiss:()->Unit,onPrevious:(()->Unit)?=null,onNext:(()->Unit)?=null,position:Int?=null,total:Int?=null) {
     val referenceScrollState = rememberScrollState()
-    var showCtbArticle by remember(result.stableKey) { mutableStateOf(false) }
     var alternativeCode by remember(result.stableKey) { mutableStateOf<String?>(null) }
     var alternativeResult by remember(result.stableKey) { mutableStateOf<SearchResult?>(null) }
     val navigationContext = LocalContext.current
@@ -479,18 +478,10 @@ private fun openOfficialSource(context: android.content.Context, url: String) {
             }.getOrNull()
         }
     }
-    if (showCtbArticle) {
-        CtbArticleReferenceDialog(article=result.article.orEmpty(),onDismiss={showCtbArticle=false},openSource={openOfficialSource(context,it)})
-        return
-    }
     AlertDialog(onDismissRequest=onDismiss,containerColor=Color(0xFF101A2A),shape=RoundedCornerShape(24.dp),title={Text(result.title,fontWeight=FontWeight.SemiBold)},text={
         Column(Modifier.verticalScroll(referenceScrollState),verticalArrangement=Arrangement.spacedBy(10.dp)) {
             Text("Art. ${result.article.orEmpty()}  •  código ${result.code.orEmpty()}",color=Color(0xFFC1D4E6),style=MaterialTheme.typography.labelLarge)
-            if (!result.article.isNullOrBlank()) {
-                OutlinedButton(onClick={showCtbArticle=true},modifier=Modifier.fillMaxWidth()) {
-                    Text("CONSULTAR ARTIGO DO CTB")
-                }
-            }
+
             if(position!=null && total!=null && total>1) {
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
                     TextButton(onClick={onPrevious?.invoke()},enabled=onPrevious!=null) { Text("ANTERIOR") }
@@ -544,9 +535,9 @@ private fun openOfficialSource(context: android.content.Context, url: String) {
             else approvedOperationalFiche?.exceptions?.forEach { item ->
                 Text(item.text)
                 item.alternativeCodes.orEmpty().forEach { code ->
-                    OutlinedButton(onClick={alternativeCode=code},modifier=Modifier.fillMaxWidth()) {
-                        Text("CONSULTAR ENQUADRAMENTO $code")
-                    }
+                    Text("Enquadramento $code", color=Color(0xFF82B8ED),
+                        textDecoration=androidx.compose.ui.text.style.TextDecoration.Underline,
+                        modifier=Modifier.clickable { alternativeCode=code })
                 }
                 item.evidence.forEach { source ->
                     TextButton(onClick={ openOfficialSource(context, source.url) }) {
