@@ -35,6 +35,11 @@ data class OperationalReference(
             }
         if (statements.any { it.text.isBlank() || it.evidence.isEmpty() ||
                     it.evidence.any { source -> !source.isComplete() } }) add("incomplete_evidence")
+        if (exceptions.any { statement ->
+                val codes = statement.alternativeCodes.orEmpty()
+                codes.any { !Regex("[0-9]{3}-[0-9]{2}").matches(it) || it == code } ||
+                    codes.distinct().size != codes.size
+            }) add("invalid_alternative_codes")
         if (measures.any { it.kind != AdministrativeMeasureKind.NONE && it.conditions.isEmpty() })
             add("missing_measure_conditions")
         if (measures.any { it.deadline != null && !it.deadline.isComplete() })
@@ -46,7 +51,11 @@ data class OperationalReference(
     }
 }
 
-data class SourcedStatement(val text: String, val evidence: List<OperationalEvidence>)
+data class SourcedStatement(
+    val text: String,
+    val evidence: List<OperationalEvidence>,
+    val alternativeCodes: List<String>? = null
+)
 data class OperationalEvidence(val url: String, val locator: String) {
     fun isComplete(): Boolean = try {
         val uri = java.net.URI(url)
