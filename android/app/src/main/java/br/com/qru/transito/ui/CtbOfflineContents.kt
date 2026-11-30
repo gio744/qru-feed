@@ -161,7 +161,7 @@ private data class CtbDocument(val source:String="",val retrievedOn:String="",va
  val number = Regex("""\d+(?:-[A-Za-z]+)?""").find(article)?.value
  val heading = Regex("""^\s*Art\.\s*(\d+(?:-[A-Za-z]+)?)(?![\dA-Za-z-])""", RegexOption.IGNORE_CASE)
  val passages = remember(document, number) {
-  document?.chapters.orEmpty().flatMap { chapter ->
+  document?.chapters.orEmpty().filter { it.id != "CAPÍTULO XV" }.flatMap { chapter ->
    val start = chapter.paragraphs.indexOfFirst { heading.find(it)?.groupValues?.get(1)?.equals(number, true) == true }
    if (start < 0) emptyList() else chapter.paragraphs.drop(start).let { list ->
     list.take(1) + list.drop(1).takeWhile { !heading.containsMatchIn(it) }
