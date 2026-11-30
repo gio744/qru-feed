@@ -432,7 +432,9 @@ private fun openOfficialSource(context: android.content.Context, url: String) {
             }, onDismiss={alternativeCode=null})
     }
     alternativeResult?.let { target ->
-        ReferenceDialog(result=target,onDismiss={alternativeResult=null})
+        androidx.compose.runtime.key(target.stableKey) {
+            ReferenceDialog(result=target,onDismiss={alternativeResult=null})
+        }
         return
     }
 
