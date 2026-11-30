@@ -420,17 +420,17 @@ private fun openOfficialSource(context: android.content.Context, url: String) {
     var alternativeCode by remember(result.stableKey) { mutableStateOf<String?>(null) }
     var alternativeResult by remember(result.stableKey) { mutableStateOf<SearchResult?>(null) }
     val navigationContext = LocalContext.current
-    alternativeCode?.let { code ->
+    LaunchedEffect(alternativeCode) {
+        val code = alternativeCode ?: return@LaunchedEffect
         val navigationApp = navigationContext.applicationContext as QruApplication
-        GuideReferenceLookup(code=code, search={ lookup -> navigationApp.searchLegalContent(lookup) },
-            onSelected={ target ->
-                alternativeCode=null
-                if(target.code == code && navigationApp.legalRepository.isActiveReference(target)) {
-                    alternativeResult=target
-                } else {
-                    Toast.makeText(navigationContext,"Enquadramento não disponível ou sem vigência confirmada.",Toast.LENGTH_LONG).show()
-                }
-            }, onDismiss={alternativeCode=null})
+        val matches = navigationApp.searchLegalContent(code).filter { it.code == code }
+        val activeMatches = matches.filter { navigationApp.legalRepository.isActiveReference(it) }
+        alternativeCode = null
+        if (activeMatches.size == 1) {
+            alternativeResult = activeMatches.single()
+        } else {
+            Toast.makeText(navigationContext,"Enquadramento indisponível ou ambíguo no catálogo local.",Toast.LENGTH_LONG).show()
+        }
     }
     alternativeResult?.let { target ->
         androidx.compose.runtime.key(target.stableKey) {
