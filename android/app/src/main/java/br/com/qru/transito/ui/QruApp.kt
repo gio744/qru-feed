@@ -416,6 +416,26 @@ private fun openOfficialSource(context: android.content.Context, url: String) {
 }
 
 @Composable private fun ReferenceDialog(result:SearchResult,onDismiss:()->Unit,onPrevious:(()->Unit)?=null,onNext:(()->Unit)?=null,position:Int?=null,total:Int?=null) {
+    var alternativeCode by remember(result.stableKey) { mutableStateOf<String?>(null) }
+    var alternativeResult by remember(result.stableKey) { mutableStateOf<SearchResult?>(null) }
+    val navigationContext = LocalContext.current
+    alternativeCode?.let { code ->
+        val navigationApp = navigationContext.applicationContext as QruApplication
+        GuideReferenceLookup(code=code, search={ lookup -> navigationApp.searchLegalContent(lookup) },
+            onSelected={ target ->
+                alternativeCode=null
+                if(target.code == code && navigationApp.legalRepository.isActiveReference(target)) {
+                    alternativeResult=target
+                } else {
+                    Toast.makeText(navigationContext,"Enquadramento não disponível ou sem vigência confirmada.",Toast.LENGTH_LONG).show()
+                }
+            }, onDismiss={alternativeCode=null})
+    }
+    alternativeResult?.let { target ->
+        ReferenceDialog(result=target,onDismiss={alternativeResult=null})
+        return
+    }
+
     val context=LocalContext.current
     var documents by remember { mutableStateOf<List<OfflinePdfDocument>>(emptyList()) }
     var ranges by remember { mutableStateOf<List<ReferencePageRange>>(emptyList()) }
@@ -506,10 +526,15 @@ private fun openOfficialSource(context: android.content.Context, url: String) {
                 }
             }
             }
-            QruExpandableSection("QUANDO ESTE ARTIGO NÃO SE APLICA",referenceKey=result.stableKey) {
+            QruExpandableSection("QUANDO NÃO AUTUAR",referenceKey=result.stableKey) {
             if (approvedOperationalFiche == null) Text("Hipóteses de não enquadramento pendentes de revisão jurídica. A ausência de requisitos deste artigo não significa necessariamente outra infração.")
             else approvedOperationalFiche?.exceptions?.forEach { item ->
                 Text(item.text)
+                item.alternativeCodes.orEmpty().forEach { code ->
+                    OutlinedButton(onClick={alternativeCode=code},modifier=Modifier.fillMaxWidth()) {
+                        Text("CONSULTAR ENQUADRAMENTO $code")
+                    }
+                }
                 item.evidence.forEach { source ->
                     TextButton(onClick={ openOfficialSource(context, source.url) }) {
                         Text("Fonte oficial: ${source.locator}", style=MaterialTheme.typography.bodySmall)
