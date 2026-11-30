@@ -533,12 +533,28 @@ private fun openOfficialSource(context: android.content.Context, url: String) {
             QruExpandableSection("QUANDO NÃO AUTUAR",referenceKey=result.stableKey) {
             if (approvedOperationalFiche == null) Text("Hipóteses de não enquadramento pendentes de revisão jurídica. A ausência de requisitos deste artigo não significa necessariamente outra infração.")
             else approvedOperationalFiche?.exceptions?.forEach { item ->
-                Text(item.text)
-                item.alternativeCodes.orEmpty().forEach { code ->
-                    Text("Enquadramento $code", color=Color(0xFF82B8ED),
-                        textDecoration=androidx.compose.ui.text.style.TextDecoration.Underline,
-                        modifier=Modifier.clickable { alternativeCode=code })
+                val codes = item.alternativeCodes.orEmpty()
+                val linkedText = androidx.compose.ui.text.buildAnnotatedString {
+                    append(item.text)
+                    codes.forEach { code ->
+                        append(" ")
+                        pushStringAnnotation(tag="enquadramento", annotation=code)
+                        pushStyle(androidx.compose.ui.text.SpanStyle(
+                            color=Color(0xFF82B8ED),
+                            textDecoration=androidx.compose.ui.text.style.TextDecoration.Underline))
+                        append(code)
+                        pop()
+                        pop()
+                    }
                 }
+                androidx.compose.foundation.text.ClickableText(
+                    text=linkedText,
+                    style=MaterialTheme.typography.bodyMedium.copy(color=MaterialTheme.colorScheme.onSurface),
+                    onClick={ offset ->
+                        linkedText.getStringAnnotations("enquadramento",offset,offset)
+                            .firstOrNull()?.let { alternativeCode=it.item }
+                    }
+                )
                 item.evidence.forEach { source ->
                     TextButton(onClick={ openOfficialSource(context, source.url) }) {
                         Text("Fonte oficial: ${source.locator}", style=MaterialTheme.typography.bodySmall)
