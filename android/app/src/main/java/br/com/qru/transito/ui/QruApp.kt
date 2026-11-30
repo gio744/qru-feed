@@ -480,9 +480,9 @@ private fun openOfficialSource(context: android.content.Context, url: String) {
             Text("Art. ${result.article.orEmpty()}  •  código ${result.code.orEmpty()}",color=Color(0xFFC1D4E6),style=MaterialTheme.typography.labelLarge)
             if(position!=null && total!=null && total>1) {
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
-                    TextButton(onClick={onPrevious ?: {}},enabled=onPrevious!=null) { Text("ANTERIOR") }
+                    TextButton(onClick={onPrevious?.invoke()},enabled=onPrevious!=null) { Text("ANTERIOR") }
                     Text("$position de $total",style=MaterialTheme.typography.labelSmall,color=Color(0xFFC1D4E6))
-                    TextButton(onClick={onNext ?: {}},enabled=onNext!=null) { Text("PRÓXIMA") }
+                    TextButton(onClick={onNext?.invoke()},enabled=onNext!=null) { Text("PRÓXIMA") }
                 }
             }
             if (result.appliesFrom.isBlank() && result.appliesUntil.isBlank()) {
