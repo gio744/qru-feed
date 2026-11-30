@@ -143,3 +143,41 @@ private data class CtbDocument(val source:String="",val retrievedOn:String="",va
   }
  }
 }
+
+ 
+@Composable internal fun CtbArticleReferenceDialog(article: String, onDismiss: () -> Unit, openSource: (String) -> Unit) {
+ val context = LocalContext.current
+ var document by remember(article) { mutableStateOf<CtbDocument?>(null) }
+ var loaded by remember(article) { mutableStateOf(false) }
+ LaunchedEffect(article) {
+  document = withContext(Dispatchers.IO) { runCatching {
+   val encoded = context.assets.open("ctb/chapters.json.gz.b64").bufferedReader().use { it.readText() }
+   GZIPInputStream(Base64.decode(encoded, Base64.DEFAULT).inputStream()).bufferedReader().use {
+    Gson().fromJson(it, CtbDocument::class.java)
+   }
+  }.getOrNull() }
+  loaded = true
+ }
+ val number = Regex("""\d+(?:-[A-Za-z]+)?""").find(article)?.value
+ val heading = Regex("""^\s*Art\.\s*(\d+(?:-[A-Za-z]+)?)(?![\dA-Za-z-])""", RegexOption.IGNORE_CASE)
+ val passages = remember(document, number) {
+  document?.chapters.orEmpty().flatMap { chapter ->
+   val start = chapter.paragraphs.indexOfFirst { heading.find(it)?.groupValues?.get(1)?.equals(number, true) == true }
+   if (start < 0) emptyList() else chapter.paragraphs.drop(start).let { list ->
+    list.take(1) + list.drop(1).takeWhile { !heading.containsMatchIn(it) }
+   }
+  }
+ }
+ AlertDialog(onDismissRequest=onDismiss, title={ Text("CTB • Art. ${number ?: article}") },
+  text={
+   Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+    Text("Cópia offline • conferência de vigência pendente", style=MaterialTheme.typography.bodySmall)
+    if (!loaded) LinearProgressIndicator(Modifier.fillMaxWidth())
+    else if (passages.isEmpty()) Text("Artigo não localizado na cópia local.")
+    else LazyColumn(Modifier.heightIn(max=400.dp), verticalArrangement=Arrangement.spacedBy(8.dp)) {
+     itemsIndexed(passages) { _, paragraph -> SelectionContainer { Text(paragraph) } }
+    }
+   }
+  }, confirmButton={ TextButton(onClick=onDismiss) { Text("VOLTAR") } },
+  dismissButton={ document?.source?.let { source -> TextButton(onClick={openSource(source)}) { Text("FONTE OFICIAL") } } })
+}
