@@ -482,6 +482,27 @@ private fun openOfficialSource(context: android.content.Context, url: String) {
         Column(Modifier.verticalScroll(referenceScrollState),verticalArrangement=Arrangement.spacedBy(10.dp)) {
             Text("Art. ${result.article.orEmpty()}  •  código ${result.code.orEmpty()}",color=Color(0xFFC1D4E6),style=MaterialTheme.typography.labelLarge)
 
+            when (val entry = br.com.qru.transito.domain.model.VerifiedTrafficFines.catalog.lookup(result.code)) {
+                is br.com.qru.transito.domain.model.TrafficFineEntry.Fixed -> {
+                    val currency = java.text.NumberFormat.getCurrencyInstance(java.util.Locale("pt", "BR"))
+                    fun formatCents(cents: Long) = currency.format(java.math.BigDecimal.valueOf(cents, 2))
+                    Text("Valor da multa: " + formatCents(entry.fine.amountCents), fontWeight=FontWeight.SemiBold)
+                    Text(entry.fine.legalBasis, style=MaterialTheme.typography.bodySmall)
+                    entry.fine.recurrenceAmountCents?.let { amount ->
+                        Text("Reincidência: " + formatCents(amount), fontWeight=FontWeight.SemiBold)
+                        Text(entry.fine.recurrenceCondition.orEmpty(), style=MaterialTheme.typography.bodySmall)
+                    }
+                }
+                is br.com.qru.transito.domain.model.TrafficFineEntry.Special -> {
+                    Text("Multa com cálculo especial", fontWeight=FontWeight.SemiBold)
+                    Text(entry.calculationRule)
+                    Text(entry.legalBasis, style=MaterialTheme.typography.bodySmall)
+                }
+                br.com.qru.transito.domain.model.TrafficFineEntry.Pending ->
+                    Text("Valor da multa: em conferência", style=MaterialTheme.typography.bodySmall)
+            }
+
+
             if(position!=null && total!=null && total>1) {
                 Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
                     TextButton(onClick={onPrevious?.invoke()},enabled=onPrevious!=null) { Text("ANTERIOR") }
