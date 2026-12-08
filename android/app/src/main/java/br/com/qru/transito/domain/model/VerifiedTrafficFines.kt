@@ -278,6 +278,7 @@ object VerifiedTrafficFines {
         "672-61" to TrafficFineEntry.Fixed(FixedTrafficFine(FineSeverity.GRAVE, 1, "CTB art. 230, XVIII; art. 258")),
         "676-90" to TrafficFineEntry.Fixed(FixedTrafficFine(FineSeverity.MEDIA, 1, "CTB art. 230, XXII; art. 258")),
         "671-80" to TrafficFineEntry.Fixed(FixedTrafficFine(FineSeverity.GRAVE, 1, "CTB art. 230, XVII; art. 258")),
-        "672-62" to TrafficFineEntry.Fixed(FixedTrafficFine(FineSeverity.GRAVE, 1, "CTB art. 230, XVIII; art. 258"))
+        "672-62" to TrafficFineEntry.Fixed(FixedTrafficFine(FineSeverity.GRAVE, 1, "CTB art. 230, XVIII; art. 258")),
+        "675-00" to TrafficFineEntry.Fixed(FixedTrafficFine(FineSeverity.MEDIA, 1, "CTB art. 230, XXI; art. 258"))
     ))
 }
