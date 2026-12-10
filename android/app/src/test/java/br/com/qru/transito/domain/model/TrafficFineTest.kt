@@ -21,4 +21,21 @@ class TrafficFineTest {
     fun invalidMultiplierRejected() {
         FixedTrafficFine(FineSeverity.GRAVE, 0, "CTB")
     }
+
+    @Test fun commonMultipliers() {
+        val expected = mapOf(1 to 29347L, 2 to 58694L, 3 to 88041L, 5 to 146735L, 10 to 293470L, 20 to 586940L, 60 to 1760820L)
+        expected.forEach { (factor, cents) ->
+            assertEquals(cents, FixedTrafficFine(FineSeverity.GRAVISSIMA, factor, "CTB").amountCents)
+        }
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun recurrenceWithoutConditionRejected() {
+        FixedTrafficFine(FineSeverity.GRAVISSIMA, 10, "CTB", 2)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun blankLegalBasisRejected() {
+        FixedTrafficFine(FineSeverity.GRAVE, 1, " ")
+    }
 }
