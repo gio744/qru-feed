@@ -415,6 +415,36 @@ private fun openOfficialSource(context: android.content.Context, url: String) {
  }
 }
 
+@Composable private fun QruContentActions(copyText:String,shareText:String?=null) {
+    val context=LocalContext.current
+    val colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF233E68),contentColor=Color(0xFFEAF3FF))
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+        Button(onClick={
+            val clipboard=context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            if(clipboard!=null) {
+                clipboard.setPrimaryClip(ClipData.newPlainText("QRU",copyText))
+                Toast.makeText(context,"Copiado!",Toast.LENGTH_SHORT).show()
+            }
+        },modifier=Modifier.weight(1f).heightIn(min=48.dp),shape=RoundedCornerShape(14.dp),colors=colors,contentPadding=PaddingValues(horizontal=8.dp,vertical=8.dp)) {
+            Icon(Icons.Default.ContentCopy,null,Modifier.size(18.dp),tint=Color(0xFF82B8ED))
+            Spacer(Modifier.width(6.dp))
+            Text("Copiar",style=MaterialTheme.typography.labelMedium)
+        }
+        if(shareText!=null) Button(onClick={
+            val intent=Intent(Intent.ACTION_SEND).apply {
+                type="text/plain"
+                putExtra(Intent.EXTRA_TEXT,shareText)
+            }
+            try { context.startActivity(Intent.createChooser(intent,"Compartilhar QRU")) }
+            catch (_: ActivityNotFoundException) { Toast.makeText(context,"Compartilhamento indisponível.",Toast.LENGTH_SHORT).show() }
+        },modifier=Modifier.weight(1.5f).heightIn(min=48.dp),shape=RoundedCornerShape(14.dp),colors=colors,contentPadding=PaddingValues(horizontal=8.dp,vertical=8.dp)) {
+            Icon(Icons.Default.Share,null,Modifier.size(18.dp),tint=Color(0xFF82B8ED))
+            Spacer(Modifier.width(6.dp))
+            Text("Compartilhar",style=MaterialTheme.typography.labelMedium)
+        }
+    }
+}
+
 @Composable private fun ReferenceDialog(result:SearchResult,onDismiss:()->Unit,onPrevious:(()->Unit)?=null,onNext:(()->Unit)?=null,position:Int?=null,total:Int?=null) {
     val referenceScrollState = rememberScrollState()
     var alternativeCode by remember(result.stableKey) { mutableStateOf<String?>(null) }
@@ -549,6 +579,16 @@ private fun openOfficialSource(context: android.content.Context, url: String) {
                         Text("Fonte oficial: ${source.locator}", style=MaterialTheme.typography.bodySmall)
                     }
                 }
+                if(item.evidence.isNotEmpty()) {
+                    val shareText=buildString {
+                        append("QRU TRÂNSITO\nQUANDO AUTUAR\n")
+                        append("Art. "+result.article.orEmpty()+" • código "+result.code.orEmpty()+"\n")
+                        append(item.text)
+                        item.evidence.forEach { source -> append("\nFonte oficial: "+source.locator+" — "+source.url) }
+                        append("\nConfira a vigência e a norma aplicável à data do fato.")
+                    }
+                    QruContentActions(copyText=shareText,shareText=shareText)
+                }
             }
             }
             QruExpandableSection("QUANDO NÃO AUTUAR",referenceKey=result.stableKey) {
@@ -581,6 +621,17 @@ private fun openOfficialSource(context: android.content.Context, url: String) {
                         Text("Fonte oficial: ${source.locator}", style=MaterialTheme.typography.bodySmall)
                     }
                 }
+                if(item.evidence.isNotEmpty()) {
+                    val shareText=buildString {
+                        append("QRU TRÂNSITO\nQUANDO NÃO AUTUAR\n")
+                        append("Art. "+result.article.orEmpty()+" • código "+result.code.orEmpty()+"\n")
+                        append(item.text)
+                        if(codes.isNotEmpty()) append("\nEnquadramentos alternativos: "+codes.joinToString(", "))
+                        item.evidence.forEach { source -> append("\nFonte oficial: "+source.locator+" — "+source.url) }
+                        append("\nConfira a vigência e a norma aplicável à data do fato.")
+                    }
+                    QruContentActions(copyText=shareText,shareText=shareText)
+                }
             }
             }
             QruExpandableSection("EXEMPLOS DE OBSERVAÇÃO NO AIT",referenceKey=result.stableKey) {
@@ -592,15 +643,7 @@ private fun openOfficialSource(context: android.content.Context, url: String) {
                     examples.forEachIndexed { index,item ->
                         Text("EXEMPLO ${index+1}",fontWeight=FontWeight.SemiBold,color=Color(0xFFC1D4E6))
                         Text(item.text)
-                        OutlinedButton(onClick={
-                            val clipboard=context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                            clipboard?.setPrimaryClip(ClipData.newPlainText("Observação AIT — QRU",item.text))
-                            Toast.makeText(context,"Observação copiada. Confira e adapte aos fatos constatados.",Toast.LENGTH_LONG).show()
-                        },modifier=Modifier.fillMaxWidth()) {
-                            Icon(Icons.Default.ContentCopy,contentDescription=null,modifier=Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("COPIAR OBSERVAÇÃO")
-                        }
+                        QruContentActions(copyText=item.text)
                         item.evidence.forEach { source ->
                             TextButton(onClick={openOfficialSource(context,source.url)}) {
                                 Text("Fundamento: ${source.locator}",style=MaterialTheme.typography.bodySmall)
