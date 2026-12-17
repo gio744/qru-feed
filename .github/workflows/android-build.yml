@@ -2,9 +2,9 @@ name: QRU Android Build
 on:
   workflow_dispatch:
   push:
-    paths: ['android/**','docs/drafts/**','scripts/validate_operational_drafts.py','scripts/test_validate_operational_drafts.py','scripts/verify_apk_norms.py','scripts/test_verify_apk_norms.py','.github/workflows/android-build.yml']
+    paths: ['android/**','docs/drafts/**','scripts/validate_operational_drafts.py','scripts/test_validate_operational_drafts.py','scripts/verify_apk_norms.py','scripts/test_verify_apk_norms.py','scripts/restore_pdf_assets.py','scripts/test_restore_pdf_assets.py','.github/workflows/android-build.yml']
   pull_request:
-    paths: ['android/**','docs/drafts/**','scripts/validate_operational_drafts.py','scripts/test_validate_operational_drafts.py','scripts/verify_apk_norms.py','scripts/test_verify_apk_norms.py']
+    paths: ['android/**','docs/drafts/**','scripts/validate_operational_drafts.py','scripts/test_validate_operational_drafts.py','scripts/verify_apk_norms.py','scripts/test_verify_apk_norms.py','scripts/restore_pdf_assets.py','scripts/test_restore_pdf_assets.py']
 jobs:
   debug-apk:
     runs-on: ubuntu-latest
@@ -51,9 +51,41 @@ jobs:
         uses: actions/cache@v4
         with:
           path: android/app/build/generated/normAssets/norms
-          key: qru-official-pdfs-${{ runner.os }}-${{ hashFiles('android/app/src/main/assets/norms/pdf-catalog.json') }}
+          key: qru-official-pdfs-v2-${{ runner.os }}-${{ hashFiles('android/app/src/main/assets/norms/pdf-catalog.json') }}
           restore-keys: |
+            qru-official-pdfs-v2-${{ runner.os }}-
             qru-official-pdfs-${{ runner.os }}-
+
+      - name: Test PDF recovery safeguards
+        run: python -m unittest discover -s scripts -p 'test_restore_pdf_assets.py' -v
+
+      - name: Check pinned PDF cache completeness
+        id: pdf_cache_check
+        run: |
+          if python scripts/restore_pdf_assets.py android/app/src/main/assets/norms/pdf-catalog.json android/app/build/generated/normAssets/norms --check-only; then
+            echo "complete=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "complete=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # A known successful build is only a source of PDF bytes. Every individual
+      # PDF must match the current pinned digest before Gradle can use it.
+      - name: Recover prior validated homologation APK for PDF bytes
+        id: pdf_fallback
+        if: github.ref == 'refs/heads/dev/qru-homologacao-isolada-20261116' && steps.pdf_cache_check.outputs.complete == 'false'
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: qru-transito-debug-apk
+          run-id: 49344561013
+          github-token: ${{ github.token }}
+          path: pdf-fallback
+
+      - name: Restore only checksum-pinned PDF bytes
+        if: steps.pdf_fallback.outcome == 'success'
+        run: |
+          python scripts/restore_pdf_assets.py android/app/src/main/assets/norms/pdf-catalog.json android/app/build/generated/normAssets/norms --apk pdf-fallback/app-debug.apk
+          rm -rf pdf-fallback
 
       - name: Verify unpublished editorial drafts remain blocked
         run: |
