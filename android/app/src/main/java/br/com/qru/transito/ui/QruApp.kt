@@ -415,21 +415,28 @@ private fun openOfficialSource(context: android.content.Context, url: String) {
  }
 }
 
-@Composable private fun QruContentActions(copyText:String,shareText:String?=null) {
+@Composable private fun QruContentActions(actions: OperationalContentActions) {
     val context=LocalContext.current
     val colors=ButtonDefaults.buttonColors(containerColor=Color(0xFF233E68),contentColor=Color(0xFFEAF3FF))
     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         Button(onClick={
-            val clipboard=context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-            if(clipboard!=null) {
-                clipboard.setPrimaryClip(ClipData.newPlainText("QRU",copyText))
-                Toast.makeText(context,"Copiado!",Toast.LENGTH_SHORT).show()
-            }
+            val copied=runCatching {
+                val clipboard=context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                    ?: return@runCatching false
+                clipboard.setPrimaryClip(ClipData.newPlainText("QRU",actions.copyText))
+                true
+            }.getOrDefault(false)
+            Toast.makeText(
+                context,
+                if(copied) actions.copyConfirmation else "Não foi possível copiar.",
+                if(copied && actions.shareText==null) Toast.LENGTH_LONG else Toast.LENGTH_SHORT
+            ).show()
         },modifier=Modifier.weight(1f).heightIn(min=48.dp),shape=RoundedCornerShape(14.dp),colors=colors,contentPadding=PaddingValues(horizontal=8.dp,vertical=8.dp)) {
             Icon(Icons.Default.ContentCopy,null,Modifier.size(18.dp),tint=Color(0xFF82B8ED))
             Spacer(Modifier.width(6.dp))
-            Text("Copiar",style=MaterialTheme.typography.labelMedium)
+            Text(actions.copyLabel,style=MaterialTheme.typography.labelMedium)
         }
+        val shareText=actions.shareText
         if(shareText!=null) Button(onClick={
             val intent=Intent(Intent.ACTION_SEND).apply {
                 type="text/plain"
@@ -437,6 +444,7 @@ private fun openOfficialSource(context: android.content.Context, url: String) {
             }
             try { context.startActivity(Intent.createChooser(intent,"Compartilhar QRU")) }
             catch (_: ActivityNotFoundException) { Toast.makeText(context,"Compartilhamento indisponível.",Toast.LENGTH_SHORT).show() }
+            catch (_: SecurityException) { Toast.makeText(context,"Compartilhamento indisponível.",Toast.LENGTH_SHORT).show() }
         },modifier=Modifier.weight(1.5f).heightIn(min=48.dp),shape=RoundedCornerShape(14.dp),colors=colors,contentPadding=PaddingValues(horizontal=8.dp,vertical=8.dp)) {
             Icon(Icons.Default.Share,null,Modifier.size(18.dp),tint=Color(0xFF82B8ED))
             Spacer(Modifier.width(6.dp))
@@ -579,16 +587,8 @@ private fun openOfficialSource(context: android.content.Context, url: String) {
                         Text("Fonte oficial: ${source.locator}", style=MaterialTheme.typography.bodySmall)
                     }
                 }
-                if(item.evidence.isNotEmpty()) {
-                    val shareText=buildString {
-                        append("QRU TRÂNSITO\nQUANDO AUTUAR\n")
-                        append("Art. "+result.article.orEmpty()+" • código "+result.code.orEmpty()+"\n")
-                        append(item.text)
-                        item.evidence.forEach { source -> append("\nFonte oficial: "+source.locator+" — "+source.url) }
-                        append("\nConfira a vigência e a norma aplicável à data do fato.")
-                    }
-                    QruContentActions(copyText=shareText,shareText=shareText)
-                }
+                operationalContentActions(approvedOperationalFiche, result, OperationalContentKind.WHEN_APPLICABLE, item)
+                    ?.let { actions -> QruContentActions(actions) }
             }
             }
             QruExpandableSection("QUANDO NÃO AUTUAR",referenceKey=result.stableKey) {
@@ -621,17 +621,8 @@ private fun openOfficialSource(context: android.content.Context, url: String) {
                         Text("Fonte oficial: ${source.locator}", style=MaterialTheme.typography.bodySmall)
                     }
                 }
-                if(item.evidence.isNotEmpty()) {
-                    val shareText=buildString {
-                        append("QRU TRÂNSITO\nQUANDO NÃO AUTUAR\n")
-                        append("Art. "+result.article.orEmpty()+" • código "+result.code.orEmpty()+"\n")
-                        append(item.text)
-                        if(codes.isNotEmpty()) append("\nEnquadramentos alternativos: "+codes.joinToString(", "))
-                        item.evidence.forEach { source -> append("\nFonte oficial: "+source.locator+" — "+source.url) }
-                        append("\nConfira a vigência e a norma aplicável à data do fato.")
-                    }
-                    QruContentActions(copyText=shareText,shareText=shareText)
-                }
+                operationalContentActions(approvedOperationalFiche, result, OperationalContentKind.EXCEPTION, item)
+                    ?.let { actions -> QruContentActions(actions) }
             }
             }
             QruExpandableSection("EXEMPLOS DE OBSERVAÇÃO NO AIT",referenceKey=result.stableKey) {
@@ -643,7 +634,8 @@ private fun openOfficialSource(context: android.content.Context, url: String) {
                     examples.forEachIndexed { index,item ->
                         Text("EXEMPLO ${index+1}",fontWeight=FontWeight.SemiBold,color=Color(0xFFC1D4E6))
                         Text(item.text)
-                        QruContentActions(copyText=item.text)
+                        operationalContentActions(approvedOperationalFiche, result, OperationalContentKind.OBSERVATION, item)
+                            ?.let { actions -> QruContentActions(actions) }
                         item.evidence.forEach { source ->
                             TextButton(onClick={openOfficialSource(context,source.url)}) {
                                 Text("Fundamento: ${source.locator}",style=MaterialTheme.typography.bodySmall)
